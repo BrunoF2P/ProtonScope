@@ -83,6 +83,10 @@ pnpm-debug.log*
 *.feather
 *.arrow
 *.duckdb
+*.tar.gz
+
+# Large local snapshots and dumps
+reports_mar1_2026/
 
 # Optional local data drops
 data/raw/archives/
