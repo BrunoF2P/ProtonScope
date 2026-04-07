@@ -1,0 +1,95 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: reports_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-reports}
+      POSTGRES_USER: ${POSTGRES_USER:-reports}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reports}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d
+
+  api:
+    build:
+      context: ./api
+    container_name: reports_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://reports:reports@postgres:5432/reports
+      API_PORT: 8000
+    depends_on:
+      - postgres
+    ports:
+      - "8000:8000"
+
+  api-dev:
+    build:
+      context: ./api
+    container_name: reports_api_dev
+    profiles: ["dev"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://reports:reports@postgres:5432/reports
+      API_PORT: 8000
+      APP_NAME: Public Reports API (dev)
+    depends_on:
+      - postgres
+    volumes:
+      - ./api:/app
+    command: ["fastapi", "dev", "app/main.py", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8001:8000"
+
+  etl:
+    build:
+      context: ./etl
+    container_name: reports_etl
+    environment:
+      RAW_JSON_PATH: /workspace/data/raw/latest/reports_piiremoved.json
+      NORMALIZED_PARQUET_PATH: /workspace/data/reports_normalized.parquet
+      AGGREGATED_PARQUET_PATH: /workspace/data/reports_aggregated.parquet
+      DATABASE_URL: postgresql://reports:reports@postgres:5432/reports
+      PROTONDB_REPO: BrunoF2P/protondb-data
+      PROTONDB_BRANCH: master
+    depends_on:
+      - postgres
+    volumes:
+      - ./:/workspace
+    command: ["bash", "-lc", "/app/.venv/bin/python src/fetch_latest_snapshot.py && /app/.venv/bin/python src/normalize_to_parquet.py && /app/.venv/bin/python src/aggregate_with_duckdb.py && /app/.venv/bin/python src/load_to_postgres.py"]
+
+  web:
+    build:
+      context: ./web
+    container_name: reports_web
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://api:8000
+      API_BASE_URL: http://api:8000
+      PORT: 3000
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+
+  web-dev:
+    image: oven/bun:1.2.18-alpine
+    container_name: reports_web_dev
+    profiles: ["dev"]
+    working_dir: /app
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://api-dev:8000
+      API_BASE_URL: http://api-dev:8000
+      PORT: 3000
+    depends_on:
+      - api-dev
+    volumes:
+      - ./web:/app
+    command: ["sh", "-c", "bun install && bun run dev -- --hostname 0.0.0.0 --port 3000"]
+    ports:
+      - "3001:3000"
+
+volumes:
+  postgres_data:

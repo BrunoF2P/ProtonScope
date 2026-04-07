@@ -1,0 +1,90 @@
+# ------------------------------
+# OS / Editor / IDE
+# ------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ------------------------------
+# Environment / Secrets
+# ------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# ------------------------------
+# Python (api, etl)
+# ------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+
+# Virtualenvs
+.venv/
+venv/
+env/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ------------------------------
+# Node / Next.js (web)
+# ------------------------------
+node_modules/
+.pnp/
+.pnp.*
+.pnpm-store/
+
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ------------------------------
+# Docker / containers
+# ------------------------------
+*.pid
+*.seed
+*.pid.lock
+
+# ------------------------------
+# Data artifacts / ETL outputs
+# ------------------------------
+*.parquet
+*.feather
+*.arrow
+*.duckdb
+
+# Optional local data drops
+data/raw/archives/
+data/raw/extracted/
+data/raw/latest/
